@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Daily Coding Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --bg:#0f172a; --card:#020617; --text:#e5e7eb; --muted:#9ca3af; --accent:#38bdf8;
+}
+.light{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569; --accent:#0284c7;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+.container{max-width:640px;margin:auto;padding:20px}
+h1{text-align:center}
+select,button,input{
+  width:100%;padding:10px;margin-top:10px;background:var(--card);
+  color:var(--text);border:1px solid #334155;border-radius:6px
+}
+button.primary{background:var(--accent);border:none;color:#001018}
+.row{display:flex;gap:10px}
+.card{background:var(--card);padding:15px;border-radius:10px;margin-top:15px}
+small{color:var(--muted)}
+.header-actions{display:flex;gap:10px}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Daily Coding Tracker</h1>
+
+  <div class="card">
+    <input id="name" placeholder="Your name (optional)">
+    <div class="row">
+      <button onclick="saveName()">Save Name</button>
+      <button onclick="toggleTheme()">Toggle Theme</button>
+    </div>
+  </div>
+
+  <select id="language">
+    <option value="python">Python</option>
+    <option value="javascript">JavaScript</option>
+    <option value="cpp">C++</option>
+    <option value="csharp">C#</option>
+  </select>
+
+  <div class="card" id="stats"></div>
+  <div class="card" id="tip"></div>
+  <div class="card" id="challenge"></div>
+
+  <div class="card">
+    <p>Rate today from 1 to 5</p>
+    <select id="rating">
+      <option value="">Skip</option>
+      <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+    </select>
+    <div class="row">
+      <button class="primary" onclick="saveRating()">Save Rating</button>
+      <button onclick="resetAll()">Reset Data</button>
+    </div>
+  </div>
+
+  <small>Open this daily to keep your streak.</small>
+</div>
+
+<script>
+const content={
+ python:{tips:["Focus on logic before syntax.","Read errors carefully.","Small programs matter.","Practice daily."],
+  challenges:["Reverse a string.","Check if a number is prime.","Find max in a list.","Count vowels in a word."]},
+ javascript:{tips:["Use console.log to debug.","Understand scope.","Practice functions.","Learn arrays well."],
+  challenges:["Reverse a string.","Even or odd checker.","Simple counter.","Find max in array."]},
+ cpp:{tips:["Understand data types.","Read compiler errors.","Practice loops.","Start simple."],
+  challenges:["Factorial program.","Palindrome check.","Sum array values.","Swap numbers."]},
+ csharp:{tips:["Learn classes early.","Practice console apps.","Understand variables.","Read errors fully."],
+  challenges:["Simple calculator.","Positive or negative check.","Loop from 1 to 100.","Square a number."]}
+};
+
+const today=new Date().toDateString();
+const week=getWeekNumber(new Date());
+let data=JSON.parse(localStorage.getItem("tracker"))||{
+ streak:0,lastDate:"",week:week,daysThisWeek:0,ratings:[],theme:"dark",name:""
+};
+
+if(data.lastDate!==today){
+ if(data.lastDate===new Date(Date.now()-86400000).toDateString()){data.streak++;}
+ else{data.streak=1;}
+ data.lastDate=today;
+}
+if(data.week!==week){data.week=week;data.daysThisWeek=0;data.ratings=[];}
+data.daysThisWeek++;
+localStorage.setItem("tracker",JSON.stringify(data));
+
+function updateUI(){
+ document.body.classList.toggle("light",data.theme==="light");
+ document.getElementById("name").value=data.name||"";
+ const lang=document.getElementById("language").value;
+ document.getElementById("stats").innerHTML=
+  `<p>${data.name?("Hello "+data.name+" 👋"):""}</p>
+   <p>Streak: ${data.streak} day(s)</p>
+   <p>Week ${week} activity: ${data.daysThisWeek} day(s)</p>`;
+ document.getElementById("tip").innerHTML="<strong>Tip</strong><p>"+rand(content[lang].tips)+"</p>";
+ document.getElementById("challenge").innerHTML="<strong>Challenge</strong><p>"+rand(content[lang].challenges)+"</p>";
+}
+function saveRating(){
+ const r=document.getElementById("rating").value;
+ if(r){data.ratings.push(Number(r));localStorage.setItem("tracker",JSON.stringify(data));alert("Saved");}
+}
+function resetAll(){
+ if(confirm("Reset all saved data?")){
+  localStorage.removeItem("tracker");
+  location.reload();
+ }
+}
+function toggleTheme(){data.theme=data.theme==="light"?"dark":"light";localStorage.setItem("tracker",JSON.stringify(data));updateUI();}
+function saveName(){data.name=document.getElementById("name").value.trim();localStorage.setItem("tracker",JSON.stringify(data));updateUI();}
+function rand(a){return a[Math.floor(Math.random()*a.length)];}
+function getWeekNumber(d){
+ d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+ d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));
+ const y=new Date(Date.UTC(d.getUTCFullYear(),0,1));
+ return Math.ceil((((d-y)/86400000)+1)/7);
+}
+document.getElementById("language").addEventListener("change",updateUI);
+updateUI();
+</script>
+</body>
+</html>
